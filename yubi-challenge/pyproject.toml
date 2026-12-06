@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools==75.6.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "voice-agent-safety-verification"
+version = "1.0.0"
+description = "Continuous safety, compliance and invariant verification for autonomous voice-agent conversations"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi==0.115.6",
+  "starlette==0.41.3",
+  "pydantic==2.10.3",
+  "uvicorn==0.32.1",
+  "PyYAML==6.0.2",
+  "psycopg2-binary==2.9.10",
+  "streamlit==1.40.2",
+  "pandas==2.2.3",
+  "requests==2.32.3",
+]
+
+[project.optional-dependencies]
+dev = ["pytest==8.3.4", "httpx==0.28.1"]
+
+[tool.setuptools]
+packages = []
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra"
+markers = ["performance: coarse performance regression guards"]

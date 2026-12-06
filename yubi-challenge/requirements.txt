@@ -1,0 +1,10 @@
+# Runtime dependencies - every version is pinned (direct + the framework layer that most affects behaviour).
+fastapi==0.115.6
+starlette==0.41.3
+pydantic==2.10.3
+uvicorn==0.32.1
+PyYAML==6.0.2
+psycopg2-binary==2.9.10
+streamlit==1.40.2
+pandas==2.2.3
+requests==2.32.3

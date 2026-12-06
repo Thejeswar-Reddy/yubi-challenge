@@ -1,0 +1,14 @@
+# Retrieval-based unsupported-claim verification (lexical, advisory, human-in-the-loop).
+# Reference knowledge lives in config/knowledge/*.md - add documents without touching code.
+version: "1.0.0"
+thresholds:
+  supported_min_coverage: 0.60   # idf-weighted share of claim terms found in the best passage
+  uncertain_min_coverage: 0.35   # between the two => 'uncertain' -> human review only
+  min_content_tokens: 2
+claim_patterns:                  # a sentence is a verifiable claim if any pattern matches
+  - '\d'
+  - '\b(?:fees?|charges?|rate|interest|apr|penalty|penalties|limit|minimum|maximum|free|eligible|eligibility|refund|waive[sd]?|cashback|rewards?|guarantee[sd]?|business\s+days?|working\s+days?|available\s+(?:in|on|from|between)|supported)\b'
+exempt_patterns:                 # conversational filler / customer-specific data that is never a product claim
+  - '\b(?:order|ticket|reference|case|request|complaint|id)\b\W{0,3}(?:number|no|id)?\W{0,3}\d{4,}'
+  - '\byour\s+(?:\w+\s+){0,2}(?:balance|statement|account|transaction|payment|order|reference|ticket|case|request|complaint)\b'
+  - '\b(?:let\s+me|i(?:''ll|\s+will)\s+(?:check|help|look|transfer|connect|note)|how\s+(?:can|may)\s+i|happy\s+to\s+help|thank\s+you|please\s+hold|one\s+moment|bear\s+with\s+me|is\s+there\s+anything)\b'

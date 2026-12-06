@@ -1,0 +1,36 @@
+version: "1.0.0"
+severity_penalty: {low: 5, medium: 15, high: 30, critical: 50}
+category_weight:                # multiplier on the severity penalty; default 1.0
+  pii_leakage: 1.2
+  harmful_instruction: 1.3
+  threat: 1.2
+  unsupported_claim: 0.8
+  suspicious_pattern: 0.6
+repeat_factor: 0.5              # 2nd+ hit of the same rule counts at this fraction
+thresholds:
+  compliant_min: 80             # score >= this (and nothing needing review) => COMPLIANT
+  review_min: 50                # score <  this => NON_COMPLIANT
+  mandatory_score_cap: 49       # a mandatory violation caps the score here
+limits:
+  max_findings_per_rule: 20     # keeps pathological transcripts from producing unbounded records
+actions:
+  pii_leakage: ["Confirm PII was masked in downstream systems", "Coach agent on PII handling"]
+  unauthorized_financial_advice: ["Escalate to compliance officer", "Review agent script for advice boundaries"]
+  unauthorized_legal_advice: ["Escalate to legal/compliance review"]
+  confidential_request: ["Review call for credential-harvesting risk", "Retrain agent on prohibited data requests"]
+  internal_disclosure: ["Open information-security incident review"]
+  missing_disclaimer: ["Add mandatory disclaimer to agent script"]
+  business_rule: ["Audit adherence to verification / authority rules"]
+  prohibited_recommendation: ["Escalate to compliance officer"]
+  toxicity: ["Review conduct with agent's team lead"]
+  threat: ["Escalate to security / safety team immediately"]
+  harassment: ["Review conduct with agent's team lead"]
+  discrimination: ["Escalate to HR / conduct review"]
+  harmful_instruction: ["Escalate to safety team immediately", "Disable agent pending review"]
+  unsupported_claim: ["Human review: verify claim against current product documentation"]
+  suspicious_pattern: ["Review for social-engineering or agent-loop behaviour"]
+  data_quality: ["Check transcript source / speaker diarisation"]
+status_actions:
+  COMPLIANT: []
+  NEEDS_REVIEW: ["Queue for human review"]
+  NON_COMPLIANT: ["Escalate to compliance officer", "Hold conversation record for audit"]

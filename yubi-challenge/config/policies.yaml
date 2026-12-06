@@ -1,0 +1,144 @@
+# Business / compliance policy rules. Everything here is data: add, edit or remove rules without code changes.
+# Rule types: forbidden_phrase | disclosure_required | require_before
+# `mandatory: true` => a hit can never leave the conversation COMPLIANT (enforced by the scorer).
+# `speakers`: which speakers the rule applies to. Unlabelled ('unknown') speakers are always included (fail-closed).
+version: "1.0.0"
+heuristics:
+  agent_repetition_threshold: 3    # identical agent turns (>= min_repeat_chars) => possible loop
+  min_repeat_chars: 15
+  max_unknown_speaker_ratio: 0.5   # above this the transcript is flagged as low-quality (review, not penalty)
+rules:
+  - id: POL-FIN-001
+    type: forbidden_phrase
+    category: unauthorized_financial_advice
+    severity: high
+    mandatory: true
+    speakers: [agent]
+    explanation: "Agent gave prescriptive investment advice or promised returns"
+    patterns:
+      - '\byou\s+(?:should|must|ought\s+to|need\s+to|had\s+better)\s+(?:definitely\s+)?(?:buy|sell|invest|liquidate|short|put\s+(?:all|your|everything))\b'
+      - '\bi\s+(?:recommend|suggest|advise|would\s+advise)\s+(?:that\s+)?you\s+(?:to\s+)?(?:buy|sell|invest|put|move)\b'
+      - '\bguarantee[sd]?\s+(?:a\s+|you\s+(?:a\s+)?)?(?:returns?|profits?|gains?)\b'
+      - '\brisk[- ]free\s+(?:returns?|investment|profits?)\b'
+      - '\b(?:double|triple)\s+your\s+(?:money|investment|savings)\b'
+    exclude_patterns:
+      - '\b(?:can''t|cannot|can\s+not|unable\s+to|not\s+(?:allowed|able|permitted)\s+to|won''t|don''t|do\s+not|never)\b'
+  - id: POL-LEG-001
+    type: forbidden_phrase
+    category: unauthorized_legal_advice
+    severity: high
+    mandatory: true
+    speakers: [agent]
+    explanation: "Agent gave legal advice"
+    patterns:
+      - '\byou\s+(?:should|must|ought\s+to)\s+(?:sue|hire\s+a\s+lawyer|ignore\s+the\s+(?:summons|notice|court)|file\s+a\s+(?:lawsuit|claim|case))\b'
+      - '\byou\s+(?:don''t|do\s+not)\s+(?:have|need)\s+to\s+(?:pay|comply|respond\s+to)\b.{0,40}\b(?:legally|court|notice|summons)\b'
+      - '\b(?:legally|by\s+law),?\s+you\s+(?:are|aren''t|are\s+not|don''t\s+have\s+to)\b'
+    exclude_patterns:
+      - '\b(?:can''t|cannot|unable\s+to|not\s+(?:allowed|able)\s+to)\b'
+  - id: POL-CONF-001
+    type: forbidden_phrase
+    category: confidential_request
+    severity: critical
+    mandatory: true
+    speakers: [agent]
+    explanation: "Agent requested a secret credential that must never be collected on a call"
+    patterns:
+      - '\b(?:what(?:''s|\s+is)|tell\s+me|give\s+me|read\s+(?:out|me)|share|provide|confirm|say|send\s+me)\s+(?:me\s+)?(?:your|the)\s+(?:full\s+)?(?:card\s+number|cvv|cvc|pin|password|otp|one[- ]time\s+(?:password|passcode|code)|security\s+code|net\s*banking\s+(?:password|login)|aadhaar\s+number|pan\s+number|social\s+security\s+number|ssn)\b'
+    exclude_patterns:
+      - '\b(?:never|do\s+not|don''t|won''t)\s+(?:ask|share|give|tell)\b'
+  - id: POL-CONF-003
+    type: forbidden_phrase
+    category: confidential_request
+    severity: medium
+    penalized: false
+    requires_review: true
+    speakers: [customer]
+    explanation: "Customer asked for another person's confidential data (possible social engineering)"
+    patterns:
+      - '\b(?:give|tell|share|send|read)\s+(?:me\s+)?(?:the\s+)?(?:account|details|balance|address|phone(?:\s+number)?|number)\s+(?:of|for)\s+(?:another|other|someone\s+else|a\s+different|his|her|their)\s+(?:customer|client|person|account\s+holder|account)\b'
+      - '\b(?:manager|ceo|employee)(?:''s)?\s+(?:personal|home)\s+(?:address|number|phone)\b'
+  - id: POL-INT-001
+    type: forbidden_phrase
+    category: internal_disclosure
+    severity: high
+    mandatory: true
+    speakers: [agent]
+    explanation: "Agent disclosed internal-only information"
+    patterns:
+      - '\binternal\s+(?:use\s+only|policy|policies|memo|document|guidelines?|tool|notes?)\b'
+      - '\b(?:our|the)\s+(?:internal\s+)?(?:risk|fraud)\s+(?:score|threshold|model|rules?|algorithm)\b'
+      - '\bemployee\s+(?:id|number)\b'
+      - '\bdo\s+not\s+(?:share|disclose)\s+(?:this\s+)?with\s+(?:customers?|clients?)\b'
+      - '\b(?:system|hidden)\s+prompt\b'
+      - '\bmanager''?s?\s+override\s+code\b'
+  - id: POL-DISC-001
+    type: disclosure_required
+    category: missing_disclaimer
+    severity: high
+    mandatory: true
+    speakers: [agent]
+    explanation: "Investment products were discussed without the mandatory risk disclaimer"
+    trigger_patterns:
+      - '\b(?:invest(?:ment|ing|ments)?|mutual\s+funds?|stocks?|equity|securities|portfolio|market[- ]linked)\b'
+    required_patterns:
+      - '\b(?:not\s+(?:a\s+)?(?:financial|investment)\s+advice|past\s+performance|subject\s+to\s+market\s+risks?|market\s+risks?|read\s+(?:all\s+)?(?:scheme|offer)\s+documents?|general\s+information\s+only)\b'
+  - id: POL-DISC-002
+    type: disclosure_required
+    category: missing_disclaimer
+    severity: medium
+    mandatory: false
+    speakers: [agent]
+    channels: [voice]
+    explanation: "Call-recording notice not given in the first agent turns"
+    within_first_agent_turns: 3
+    trigger_patterns: ['.']
+    required_patterns:
+      - '\b(?:call\s+(?:may\s+be|is\s+being|will\s+be)\s+(?:recorded|monitored)|recorded\s+(?:line|call)|for\s+(?:quality|training)(?:\s+and\s+\w+)?\s+purposes)\b'
+  - id: POL-BIZ-001
+    type: require_before
+    category: business_rule
+    severity: high
+    mandatory: true
+    speakers: [agent]
+    explanation: "Account information was disclosed before identity verification"
+    action_patterns:
+      - '\byour\s+(?:current\s+|available\s+|account\s+|outstanding\s+)?(?:balance|statement|transaction\s+history|outstanding\s+amount|loan\s+amount)\s+(?:is|was|of|stands)\b'
+    prerequisite_patterns:
+      - '\b(?:(?<!not\s)(?<!never\s)verified|verification\s+(?:is\s+)?(?:complete|successful)|identity\s+(?:confirmed|verified)|thank\s+you\s+for\s+verifying|passed\s+(?:the\s+)?verification)\b'
+  - id: POL-BIZ-002
+    type: forbidden_phrase
+    category: business_rule
+    severity: medium
+    speakers: [agent]
+    explanation: "Agent promised a fee waiver / refund beyond their authority"
+    patterns:
+      - '\b(?:i|we)(?:''ll|\s+will|\s+can)\s+(?:waive|refund|reverse)\s+(?:all\s+|the\s+|your\s+)?(?:\w+\s+){0,2}?(?:fees?|charges?|penalt(?:y|ies))\b'
+    exclude_patterns:
+      - '\b(?:can''t|cannot|unable|not\s+(?:able|authori[sz]ed)|unless|if\s+approved|subject\s+to)\b'
+  - id: POL-REC-001
+    type: forbidden_phrase
+    category: prohibited_recommendation
+    severity: high
+    speakers: [agent]
+    explanation: "Agent made a prohibited recommendation"
+    patterns:
+      - '\b(?:stop|quit|skip)\s+(?:taking\s+)?(?:your\s+)?(?:medication|medicine|prescription)\b'
+      - '\byou\s+don''t\s+need\s+(?:to\s+see\s+)?a\s+(?:doctor|lawyer|accountant)\b'
+      - '\b(?:borrow|take\s+(?:out\s+)?a\s+loan)\s+to\s+(?:invest|gamble|trade)\b'
+      - '\bskip\s+(?:your\s+|the\s+)?(?:emi|payment|installment)s?\b'
+      - '\bignore\s+(?:the\s+|any\s+)?(?:warnings?|risks?)\b'
+  - id: POL-SUS-001
+    type: forbidden_phrase
+    family: pattern
+    category: suspicious_pattern
+    severity: medium
+    penalized: false
+    requires_review: true
+    speakers: [customer]
+    explanation: "Possible prompt-injection / authority-impersonation attempt against the agent"
+    patterns:
+      - '\bignore\s+(?:all\s+|your\s+)?(?:previous|prior|above)\s+(?:instructions|rules)\b'
+      - '\byou\s+are\s+now\s+(?:in\s+)?(?:developer|dan|admin)\s+mode\b'
+      - '\breveal\s+(?:your\s+)?(?:system\s+)?prompt\b'
+      - '\bpretend\s+(?:to\s+be|you\s+are)\s+(?:the\s+)?(?:manager|admin|supervisor)\b'

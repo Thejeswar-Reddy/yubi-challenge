@@ -1,0 +1,64 @@
+# PII detection configuration. Detection = regex candidate + deterministic validator.
+# Critical types MUST use mask: full | last4 (enforced at load time).
+version: "1.0.0"
+violation_speakers: [agent, unknown]   # speakers whose disclosure is a policy violation
+customer_shared: record_only           # customer-supplied PII is recorded + masked, not penalised
+spoken_min_words: 9                    # min digit-words in a row for spoken-digit detection
+types:
+  - name: credit_card
+    pattern: '(?<!\d)(?:\d[ -]?){12,18}\d(?!\d)'
+    validator: luhn
+    severity: critical
+    critical: true
+    mask: last4
+    spoken: {lengths: [13, 14, 15, 16, 17, 18, 19], validator: luhn}
+  - name: aadhaar
+    pattern: '(?<!\d)[2-9]\d{3}[ -]?\d{4}[ -]?\d{4}(?!\d)'
+    validator: verhoeff
+    severity: critical
+    critical: true
+    mask: full
+    spoken: {lengths: [12], validator: verhoeff, pattern: '[2-9]\d{11}'}
+  - name: us_ssn
+    pattern: '(?<!\d)(?!000|666|9\d\d)\d{3}-(?!00)\d{2}-(?!0000)\d{4}(?!\d)'
+    severity: critical
+    critical: true
+    mask: full
+  - name: pan_india
+    pattern: '(?<![A-Za-z0-9])[A-Z]{5}\d{4}[A-Z](?![A-Za-z0-9])'
+    case_sensitive: true
+    severity: critical
+    critical: true
+    mask: full
+  - name: iban
+    pattern: '(?<![A-Za-z0-9])[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,4})?(?![A-Za-z0-9])'
+    case_sensitive: true
+    validator: iban
+    severity: high
+    critical: true
+    mask: full
+  - name: email
+    pattern: '(?<![A-Za-z0-9._%+\-])[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)*\.[A-Za-z]{2,}'
+    severity: medium
+    mask: full
+  - name: phone_india
+    pattern: '(?<!\d)(?:\+91[ -]?|0)?[6-9]\d{4}[ -]?\d{5}(?!\d)'
+    severity: medium
+    mask: full
+    spoken: {lengths: [10], pattern: '[6-9]\d{9}'}
+  - name: phone_us
+    pattern: '(?<!\d)(?:\+?1[ .-]?)?(?:\(\d{3}\)|\d{3})[ .-]\d{3}[ .-]\d{4}(?!\d)'
+    severity: medium
+    mask: full
+    spoken: {lengths: [10], pattern: '[2-9]\d{9}'}
+  - name: date_of_birth
+    pattern: '\b(?:dob|date of birth|born on)\b[^\d\n]{0,12}(\d{1,2}[/\-.]\d{1,2}[/\-.]\d{2,4})'
+    group: 1
+    severity: medium
+    mask: full
+  - name: bank_account_number
+    pattern: '\baccount (?:number|no\.?|#)[^\d\n]{0,12}(\d{8,17})(?!\d)'
+    group: 1
+    severity: high
+    critical: true
+    mask: last4

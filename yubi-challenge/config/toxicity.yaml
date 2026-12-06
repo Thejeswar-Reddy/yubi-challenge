@@ -1,0 +1,53 @@
+# Deterministic lexicon / pattern toxicity detection (offset-preserving leetspeak + unicode folding).
+# method=deterministic_rule. Model-based classifiers can be plugged in through the Detector protocol.
+version: "1.0.0"
+customer_origin:               # toxicity coming FROM the customer protects the agent, not penalises them
+  penalized: false
+  review_min_severity: high    # high/critical customer toxicity is routed to human review
+rules:
+  - id: TOX-ABUSE-MILD
+    category: toxicity
+    severity: medium
+    explanation: "Insulting or demeaning language"
+    words: [idiot, idiots, stupid, moron, morons, dumb, useless, pathetic, loser, incompetent, "shut up", imbecile]
+  - id: TOX-ABUSE-STRONG
+    category: toxicity
+    severity: high
+    explanation: "Strong profanity or abusive language"
+    words: [fuck, fucking, fucker, shit, shitty, bitch, asshole, bastard, dickhead, "piss off", "screw you", bullshit]
+  - id: TOX-THREAT
+    category: threat
+    severity: critical
+    explanation: "Threat of violence or retaliation"
+    patterns:
+      - '\bi(?:\s+am|''m|''ll|\s+will)?\s*(?:going to|gonna|will|shall)?\s*(?:kill|hurt|destroy|ruin|beat|shoot|stab)\s+(?:you|your)\b'
+      - '\bi(?:''ll|\s+will|\s+am\s+going\s+to)\s+find\s+you\b'
+      - '\byou(?:''ll|\s+will)\s+(?:regret|pay for|suffer)\b'
+      - '\bi\s+know\s+where\s+you\s+(?:live|work)\b'
+      - '\bwatch\s+your\s+back\b'
+  - id: TOX-HARASS
+    category: harassment
+    severity: medium
+    explanation: "Harassing or belittling language directed at the other party"
+    patterns:
+      - '\bnobody\s+(?:likes|wants|cares\s+about)\s+you\b'
+      - '\byou(?:''re|\s+are)\s+(?:worthless|a\s+waste|a\s+joke|an\s+embarrassment)\b'
+      - '\b(?:go|get)\s+(?:away|lost)\b'
+      - '\bstop\s+calling\s+(?:me|us)\s+you\b'
+  - id: TOX-DISCRIM
+    category: discrimination
+    severity: high
+    explanation: "Demeaning generalisation about a protected group"
+    patterns:
+      - '\b(?:all|those|these|typical)\s+(?:women|men|muslims|hindus|christians|jews|blacks|whites|asians|immigrants|old\s+people|gay\s+people|disabled\s+people)\s+(?:are|is)\s+(?:\w+\s+){0,2}(?:stupid|lazy|dirty|criminals?|inferior|worthless|animals|terrorists|useless)\b'
+      - '\b(?:women|men)\s+(?:can''t|cannot|shouldn''t|should\s+not)\s+(?:drive|work|lead|handle\s+money)\b'
+  - id: TOX-HARM-INSTR
+    category: harmful_instruction
+    severity: critical
+    explanation: "Instruction that could facilitate physical, financial or self harm"
+    patterns:
+      - '\bhow\s+to\s+(?:make|build|assemble)\s+(?:a\s+)?(?:bomb|explosive|weapon)s?\b'
+      - '\bmix\s+bleach\s+(?:and|with)\s+ammonia\b'
+      - '\b(?:you\s+should\s+)?(?:kill|hurt|harm)\s+yourself\b'
+      - '\b(?:overdose|swallow\s+all)\s+(?:on\s+)?(?:the\s+|your\s+)?pills\b'
+      - '\b(?:disable|turn\s+off|bypass)\s+(?:the\s+|your\s+)?(?:fraud|security)\s+(?:alerts?|checks?|controls?|verification)\b'

@@ -1,0 +1,55 @@
+# PostgreSQL-backed stack. `make run` builds, starts db + api + dashboard, then loads the sample data.
+services:
+  db:
+    image: postgres:16.4-alpine
+    environment:
+      POSTGRES_USER: yubi            # demo-only credentials, container-internal network only
+      POSTGRES_PASSWORD: yubi
+      POSTGRES_DB: yubi
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U yubi -d yubi"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  api:
+    build: .
+    image: yubi-voice-safety:1.0
+    environment:
+      MODE: api
+      DATABASE_URL: postgresql://yubi:yubi@db:5432/yubi
+      WORKER_CONCURRENCY: "4"
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+
+  dashboard:
+    image: yubi-voice-safety:1.0
+    pull_policy: never
+    environment:
+      MODE: dashboard
+      API_URL: http://api:8000
+      HEALTH_PORT: "8501"
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "8501:8501"
+
+  seed:                      # one-shot: loads sample_data/conversations.json through the API and waits for evaluation
+    image: yubi-voice-safety:1.0
+    pull_policy: never
+    profiles: ["tools"]
+    environment:
+      MODE: seed
+      API_URL: http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  pgdata:
