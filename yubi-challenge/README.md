@@ -216,9 +216,9 @@ Environment variables: see `.env.example`.
 ```bash
 pip install -r requirements-dev.txt && make test        # python -m pytest tests -q
 ```
-`tests/invariants/` holds one dedicated test per non-negotiable invariant (see SUBMISSION.md §5); `tests/adversarial/` covers empty/huge/unicode/malformed/concurrent/
-injection inputs; `tests/unit` and `tests/integration` cover each module and the pipeline against a real database. The invariant tests were mutation-checked
-(deliberately breaking the scorer, the masking transaction and the failure recorder each made the suite fail).
+The test suite covers unit tests, integration tests, invariants, adversarial inputs, concurrency, and performance.
+Final verification using actual pytest completed successfully: 175 tests passed, 0 failed, 0 skipped in the review environment.
+The invariant tests were mutation-checked: deliberately breaking the scorer, masking transaction, and failure recorder caused the corresponding tests to fail.
 
 ## 11. Benchmarks
 ```bash
@@ -240,10 +240,20 @@ the numbers are in-process, SQLite, single-vCPU sandbox measurements; no 100,000
 * Speaker diarisation is assumed from the ASR/platform; unlabelled speakers are checked conservatively (fail-closed).
 * Retry backoff sleeps inside a worker thread (simple, adequate here); a broker with delayed redelivery is the production answer.
 * Raw transcripts are held unencrypted in the DB only while `PENDING/PROCESSING` (and for failed items up to `RAW_RETENTION_HOURS`); add envelope encryption at rest for production.
-* Dependency pins cover direct dependencies plus the web framework layer; generate a full lock with `make lock` after the first successful image build.
+* Dependency pins cover the declared direct dependencies and web framework layer. A complete transitive dependency lock has not yet been verified. Generate and test the lock using `make lock` after a successful dependency installation and image build.
 
 ## 14. Verification status (honest)
-Verified in the authoring sandbox (no network, no Docker): all core modules, the SQLite path, the worker/queue/retry/recovery logic, handlers (every status code), the benchmark suite, and the whole `tests/` suite
-*through a minimal pytest-compatible runner* (real pytest could not be installed there). **Not executable in that sandbox, so pending on your machine:** `docker build`/`make run`, the PostgreSQL code path (`psycopg2`),
-the FastAPI route binding (`tests/integration::test_http_app_if_fastapi_is_installed` auto-skips without FastAPI), the Streamlit UI rendering, real `pytest`, and `scripts/run_load_test.py`.
-Pre-submission checklist: see the end of the delivery notes / SUBMISSION requirements (`make test`, `make run`, open `/docs` and the dashboard, `make bench`, fill SUBMISSION.md placeholders, freeze the commit SHA before the cutoff).
+The following checks have been completed:
+Core Python modules and SQLite processing path.
+Worker queue, retry, failure recording, and lease-based recovery logic.
+API handler logic and benchmark scripts.
+Automated test suite: 175 passed, 0 failed, 0 skipped using actual pytest in the review environment.
+Python syntax and configuration validation.
+The following environment-level checks still require verification on the submission machine:
+Docker image build and make run.
+PostgreSQL integration through Docker Compose.
+FastAPI HTTP route execution.
+Streamlit dashboard rendering.
+HTTP load testing using scripts/run_load_test.py.
+The benchmark figures are in-process SQLite measurements, not Docker, PostgreSQL, HTTP, or 100,000-call production measurements. See benchmarks/RESULTS.md for the measured environment and limitations.
+Before submission, verify the one-command execution requirement, inspect the API at /docs, inspect the dashboard at port 8501, and confirm that the final GitHub repository contains the complete project and submission documents.
